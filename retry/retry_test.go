@@ -3,6 +3,8 @@ package retry_test
 import (
 	"fmt"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/sneha-afk/goblet/retry"
 )
@@ -55,6 +57,63 @@ func TestIntAttempts(t *testing.T) {
 
 				if attempts > tt.numAttempts {
 					t.Fatalf("took too many attempts: %v", attempts)
+				}
+			}
+		})
+	}
+}
+
+func TestDelaysBetweenAttempts(t *testing.T) {
+	tests := []struct {
+		name  string
+		delay time.Duration
+	}{
+		{
+			name:  "second beteween two attempts",
+			delay: time.Second,
+		},
+		{
+			name:  "zero duration means nothing (immediate?)",
+			delay: time.Duration(0),
+		},
+		{
+			name:  "negative duration should be ignored as immediate",
+			delay: time.Duration(-1),
+		},
+	}
+
+	for _, tt := range tests {
+		synctest.Test(t, func(t *testing.T) {
+			start := time.Now()
+
+			attempts := 0
+			lastCallTime := start
+			var sinceLastCall time.Duration
+			err := retry.Do(func() error {
+				sinceLastCall = time.Since(lastCallTime)
+				lastCallTime = time.Now()
+
+				if attempts > 0 {
+					return nil
+				}
+				attempts++
+
+				return fmt.Errorf(":(")
+			}, retry.Attempts(5), retry.Delay(tt.delay))
+
+			if err != nil {
+				t.Fatalf("should have succeeded after retrying")
+			}
+
+			t.Log("time in between retry attempts: ", sinceLastCall)
+
+			if tt.delay > 0 {
+				if sinceLastCall != tt.delay {
+					t.Fatalf("did not wait the correct amount between delays, expected %v, saw %v", tt.delay, sinceLastCall)
+				}
+			} else {
+				if sinceLastCall != time.Duration(0) {
+					t.Fatalf("negative durations should be ignored and retries should be attempted immediately, saw %v", sinceLastCall)
 				}
 			}
 		})

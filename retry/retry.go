@@ -1,9 +1,12 @@
 // Package retry wraps around execution with retryable options.
 package retry
 
+import "time"
+
 func DefaultConfig() Config {
 	return Config{
 		Attempts: 5,
+		Delay:    time.Duration(0),
 	}
 }
 
@@ -21,14 +24,15 @@ func Do(fn func() error, opts ...Option) error {
 	var lastError error
 	for range cfg.Attempts {
 		err := fn()
-
 		if err == nil {
 			return nil
-		} else {
-			lastError = err
-			// TODO: backoff options here
 		}
+		lastError = err
 
+		if cfg.Delay > 0 {
+			// TODO: take in a logger?
+			time.Sleep(cfg.Delay)
+		}
 	}
 
 	return lastError

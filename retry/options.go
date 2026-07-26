@@ -1,9 +1,13 @@
 package retry
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 type Config struct {
 	Attempts int
+	Delay    time.Duration
 }
 
 // Option is defined as such to mutate an running config struct
@@ -20,8 +24,14 @@ func (cfg Config) Validate() error {
 
 // Attempts defines a simple constant number of retries.
 func Attempts(n int) Option {
-
 	return func(c *Config) {
 		c.Attempts = n
+	}
+}
+
+// Delay defines a static time.Duration between attempts.
+func Delay(d time.Duration) Option {
+	return func(c *Config) {
+		c.Delay = d
 	}
 }
