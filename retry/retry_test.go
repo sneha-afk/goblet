@@ -64,6 +64,26 @@ func TestIntAttempts(t *testing.T) {
 	}
 }
 
+func TestDoesNotSleepOnLastAttempt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		err := retry.Do(func() error {
+			// will never succeed
+			return fmt.Errorf(":(")
+		}, retry.Attempts(5), retry.Delay(time.Second))
+		totalTime := time.Since(start)
+
+		if err == nil {
+			t.Fatalf("should have failed but did not")
+		}
+
+		expectedTotalTime := time.Second * 5
+		if expectedTotalTime < totalTime {
+			t.Fatalf("spend too long, expected total time of %v, got %v", expectedTotalTime, totalTime)
+		}
+	})
+}
+
 func TestDelaysBetweenAttempts(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -99,13 +119,15 @@ func TestDelaysBetweenAttempts(t *testing.T) {
 				sinceLastCall = time.Since(lastCallTime)
 				lastCallTime = time.Now()
 
-				if attempts > 0 {
+				if attempts > 2 {
 					return nil
 				}
 				attempts++
 
 				return fmt.Errorf(":(")
 			}, retry.Attempts(5), retry.Delay(tt.delay))
+
+			totalTime := time.Since(start)
 
 			if tt.expectErr {
 				if err == nil {
@@ -118,6 +140,12 @@ func TestDelaysBetweenAttempts(t *testing.T) {
 
 				if sinceLastCall != tt.delay {
 					t.Fatalf("did not wait the correct amount between delays, expected %v, saw %v", tt.delay, sinceLastCall)
+				}
+
+				// note that attempts is added to before the end of the func, so it is how many loops were done
+				expectedTotalTime := tt.delay * time.Duration(attempts)
+				if expectedTotalTime < totalTime {
+					t.Fatalf("spend too long, expected total time of %v, got %v", expectedTotalTime, totalTime)
 				}
 			}
 		})
