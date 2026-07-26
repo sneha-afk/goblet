@@ -3,7 +3,7 @@ package for go utils
 
 ## prerequisites
 
-- **Go version**: 1.22
+- **Go version**: development on 1.26, minimum tested is 1.24
 
 ## download
 
@@ -15,4 +15,19 @@ Or to get a specific version:
 ```bash
 go get github.com/sneha-afk/goblet@v0.1.0
 ```
+
+## development
+
+Uses [go-task](https://taskfile.dev/) at the root of the repo
+```bash
+# To download only for this project
+go get -tool github.com/go-task/task/v3/cmd/task@latest
+# Get list of available tasks
+task --list
+```
+
+## ai disclosure
+
+The following bullets were AI-assisted:
+- "Builder" concept for options in the `retry` package
 
