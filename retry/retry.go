@@ -7,8 +7,10 @@ const zeroDuration = time.Duration(0)
 
 func DefaultConfig() Config {
 	return Config{
-		Attempts: 5,
-		Delay:    zeroDuration,
+		Attempts:                     5,
+		Delay:                        zeroDuration,
+		currentDelay:                 zeroDuration,
+		ExponentialBackoffMultiplier: 1,
 	}
 }
 
@@ -24,16 +26,22 @@ func Do(fn func() error, opts ...Option) error {
 	}
 
 	var lastError error
-	for range cfg.Attempts {
+	for attempt := range cfg.Attempts {
 		err := fn()
 		if err == nil {
 			return nil
 		}
 		lastError = err
 
-		if cfg.Delay > zeroDuration {
+		// don't sleep on the last iteration before the err
+		if attempt == cfg.Attempts-1 {
+			break
+		}
+
+		if cfg.currentDelay > zeroDuration {
 			// TODO: take in a logger?
-			time.Sleep(cfg.Delay)
+			time.Sleep(cfg.currentDelay)
+			cfg.currentDelay *= time.Duration(cfg.ExponentialBackoffMultiplier)
 		}
 	}
 

@@ -2,6 +2,7 @@ package retry_test
 
 import (
 	"fmt"
+	"math"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -117,6 +118,73 @@ func TestDelaysBetweenAttempts(t *testing.T) {
 
 				if sinceLastCall != tt.delay {
 					t.Fatalf("did not wait the correct amount between delays, expected %v, saw %v", tt.delay, sinceLastCall)
+				}
+			}
+		})
+	}
+}
+
+func TestExponentialBackoff(t *testing.T) {
+	tests := []struct {
+		name       string
+		delay      time.Duration
+		multiplier int
+		expectErr  bool
+	}{
+		{
+			name:       "handles positive mults",
+			delay:      time.Second,
+			multiplier: 2,
+			expectErr:  false,
+		},
+		{
+			name:       "raises on non-positive mults",
+			delay:      time.Second,
+			multiplier: 0,
+			expectErr:  true,
+		},
+		{
+			name:       "doesn't mind zero delay",
+			delay:      time.Duration(0),
+			multiplier: 2,
+			expectErr:  false,
+		},
+	}
+
+	for _, tt := range tests {
+		synctest.Test(t, func(t *testing.T) {
+			start := time.Now()
+
+			attempts := 0
+			lastCallTime := start
+			var sinceLastCall time.Duration
+			err := retry.Do(func() error {
+				sinceLastCall = time.Since(lastCallTime)
+				lastCallTime = time.Now()
+
+				if attempts > 3 {
+					return nil
+				}
+				attempts++
+
+				return fmt.Errorf(":(")
+			}, retry.Attempts(5), retry.Delay(tt.delay), retry.ExponentialBackoffMultiplier(tt.multiplier))
+
+			t.Log("last amount of time slept: ", sinceLastCall)
+
+			if tt.expectErr {
+				if err == nil {
+					t.Fatalf("expected error, but got none: test '%v'", tt.name)
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("did not expect error, but got one: %v", err)
+				}
+
+				// multiplies attempts - 1 times (first attempt was unaffected)
+				expectedLastSleep := tt.delay * time.Duration(math.Pow(float64(tt.multiplier), float64(attempts-1)))
+				if sinceLastCall != expectedLastSleep {
+					t.Fatalf("did not wait the correct amount between delays, expected %v, saw %v", expectedLastSleep, sinceLastCall)
 				}
 			}
 		})
