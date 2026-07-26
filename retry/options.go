@@ -16,7 +16,11 @@ type Option func(*Config)
 // Validate a Config struct, that may or may not be complete.
 func (cfg Config) Validate() error {
 	if cfg.Attempts < 0 {
-		return fmt.Errorf("precondition: Attempts should be non-zero")
+		return fmt.Errorf("precondition: Attempts should be non-negative")
+	}
+
+	if cfg.Delay < zeroDuration {
+		return fmt.Errorf("precondition: Delay between attempts should be non-negative")
 	}
 
 	return nil

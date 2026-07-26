@@ -65,20 +65,25 @@ func TestIntAttempts(t *testing.T) {
 
 func TestDelaysBetweenAttempts(t *testing.T) {
 	tests := []struct {
-		name  string
-		delay time.Duration
+		name      string
+		delay     time.Duration
+		expectErr bool
 	}{
 		{
-			name:  "second beteween two attempts",
-			delay: time.Second,
+			name:      "second beteween two attempts",
+			delay:     time.Second,
+			expectErr: false,
 		},
 		{
-			name:  "zero duration means nothing (immediate?)",
-			delay: time.Duration(0),
+			name:      "zero duration means retrying immediately",
+			delay:     time.Duration(0),
+			expectErr: false,
 		},
 		{
 			name:  "negative duration should be ignored as immediate",
 			delay: time.Duration(-1),
+			// Should not pass validation
+			expectErr: true,
 		},
 	}
 
@@ -101,19 +106,17 @@ func TestDelaysBetweenAttempts(t *testing.T) {
 				return fmt.Errorf(":(")
 			}, retry.Attempts(5), retry.Delay(tt.delay))
 
-			if err != nil {
-				t.Fatalf("should have succeeded after retrying")
-			}
-
-			t.Log("time in between retry attempts: ", sinceLastCall)
-
-			if tt.delay > 0 {
-				if sinceLastCall != tt.delay {
-					t.Fatalf("did not wait the correct amount between delays, expected %v, saw %v", tt.delay, sinceLastCall)
+			if tt.expectErr {
+				if err == nil {
+					t.Fatalf("expected error, but got none: test '%v'", tt.name)
 				}
 			} else {
-				if sinceLastCall != time.Duration(0) {
-					t.Fatalf("negative durations should be ignored and retries should be attempted immediately, saw %v", sinceLastCall)
+				if err != nil {
+					t.Fatalf("did not expect error, but got one: %v", err)
+				}
+
+				if sinceLastCall != tt.delay {
+					t.Fatalf("did not wait the correct amount between delays, expected %v, saw %v", tt.delay, sinceLastCall)
 				}
 			}
 		})

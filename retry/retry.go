@@ -3,10 +3,12 @@ package retry
 
 import "time"
 
+const zeroDuration = time.Duration(0)
+
 func DefaultConfig() Config {
 	return Config{
 		Attempts: 5,
-		Delay:    time.Duration(0),
+		Delay:    zeroDuration,
 	}
 }
 
@@ -29,7 +31,7 @@ func Do(fn func() error, opts ...Option) error {
 		}
 		lastError = err
 
-		if cfg.Delay > 0 {
+		if cfg.Delay > zeroDuration {
 			// TODO: take in a logger?
 			time.Sleep(cfg.Delay)
 		}

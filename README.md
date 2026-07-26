@@ -28,6 +28,8 @@ task --list
 
 ## ai disclosure
 
-The following bullets were AI-assisted:
-- "Builder" concept for options in the `retry` package
+The following list implementation ideas or concepts that were AI-assisted. Most, if not all, code
+was manually written and validated.
+
+- "Builder" concept for options in the `retry` package: mutating a configuration object via options-as-functions
 
