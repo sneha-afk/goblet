@@ -28,6 +28,11 @@ func TestExpandHome(t *testing.T) {
 			path:     "/docs/~/lol.png",
 			expected: "/docs/~/lol.png",
 		},
+		{
+			name:     "expands home when just ~",
+			path:     "~",
+			expected: home,
+		},
 	}
 
 	for _, tt := range tests {

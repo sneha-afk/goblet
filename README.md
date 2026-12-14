@@ -3,7 +3,8 @@ package for go utils
 
 ## prerequisites
 
-- **Go version**: development on 1.26, minimum tested is 1.24
+- **Go version**: as with the official [release policy](https://go.dev/doc/devel/release#policy), support three major versions at a time.
+    - Lowest tested was 1.24 in May 2026
 
 ## download
 
